@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mündliche Mitarbeit</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mitarbeit">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<style>
+/* VOICE: ruhig, sachlich, ein Werkzeug für den hektischen Schultag
+   IDEA: das Notenbuch der Lehrkraft – liniertes Papier, Königsblau, roter Korrekturstift
+   PICTURE: die Erfassungsliste selbst, große Tipp-Felder pro Person
+   COLOUR and TYPE: Weiß/Tintenblau, Blau-Abstufungen für Stufen, Rot nur für „keine“; Systemschrift
+   LAYOUT: schmale Kopfleiste mit Reitern, darunter eine ruhige Spalte bis 1240px */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#11141b);--ink:light-dark(#14213d,#e7ebf4);--mut:light-dark(#5b6782,#9aa5bd);--line:light-dark(#dbe2f0,#283044);--soft:light-dark(#f3f6fc,#181d28);--blue:light-dark(#1d3fb8,#8ea6ff);--red:light-dark(#c62828,#ff7a7a);--redsoft:light-dark(#fde8e8,#3a1d22);
+--s0:light-dark(#e4eaf9,#252e48);--s1:light-dark(#bccaf1,#33457e);--s2:light-dark(#8199e3,#4d69bf);--s3:light-dark(#4564cf,#7d98f0);--s4:light-dark(#1d3fb8,#b9c8ff);--t3:light-dark(#fff,#0d1220);--t4:light-dark(#fff,#0d1220)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+h1{font-size:clamp(22px,3vw,30px);line-height:1.15;margin:0 0 4px;text-wrap:balance}h2{font-size:19px;margin:0 0 10px}
+.band{padding:clamp(16px,3vw,32px) max(4vw,14px);max-width:1240px;margin:0 auto}
+.muted{color:var(--mut);font-size:14px;margin:0}.scroll{overflow-x:auto}
+button,input,select,textarea{font:inherit;color:inherit}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:700}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:var(--bg)}.btn.danger{background:var(--red);border-color:var(--red);color:var(--bg)}.btn.ghost{border-color:transparent;background:transparent}
+.btn:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--s3);outline-offset:2px}
+input,select,textarea{font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 12px}
+.tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:13px;font-weight:700;background:var(--soft);white-space:nowrap}.tag.red{background:var(--redsoft);color:var(--red)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:2px solid var(--blue);display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:8px max(4vw,14px)}
+.brand{font-weight:700;font-size:19px;color:var(--blue);margin-inline-end:auto}
+#tabs{display:flex;gap:4px;flex-wrap:wrap}#tabs button{min-height:44px;padding:0 14px;border:0;border-radius:10px;background:transparent;font-weight:700;color:var(--mut);cursor:pointer}
+#tabs button[aria-current=true]{background:var(--soft);color:var(--blue)}
+#csel{max-width:260px}
+#banner:empty{display:none}#banner{background:var(--redsoft);color:var(--ink);padding:10px max(4vw,14px);display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:15px}
+</style>
+<header class="top">
+  <div class="brand">Mündliche Mitarbeit</div>
+  <nav id="tabs" aria-label="Bereiche"></nav>
+  <select id="csel" aria-label="Kurs wählen"></select>
+</header>
+<div id="banner"></div>
+
+<style>
+.list{display:grid;gap:8px;margin:12px 0 24px}
+.slot-btn{display:flex;justify-content:space-between;gap:10px;align-items:center;text-align:start;min-height:52px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);cursor:pointer;font-weight:700}
+.slot-btn.today{border-color:var(--blue);background:var(--soft)}
+.slot-btn small{font-weight:400;color:var(--mut)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:24px}
+.addline{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.lhead{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;justify-content:space-between;margin-bottom:12px}.lact{display:flex;gap:8px;flex-wrap:wrap}
+.legend{font-size:13px;color:var(--mut);margin:0 0 10px}
+.srow{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.sm{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}.qg{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.srow.has .code{color:var(--blue)}
+.code{font-weight:700;font-size:18px;overflow-wrap:anywhere}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{min-height:44px;min-width:44px;padding:0 9px;border:0;border-inline-start:1px solid var(--line);background:var(--bg);font-size:14px;cursor:pointer;white-space:nowrap}
+.seg button:first-child{border-inline-start:0}
+.seg button:disabled{opacity:.35;cursor:default}
+.seg button.on{font-weight:700}
+.seg button.on.lv0{background:var(--s0)}.seg button.on.lv1{background:var(--s1)}.seg button.on.lv2{background:var(--s2);color:#fff}.seg button.on.lv3{background:var(--s3);color:var(--t3)}.seg button.on.lv4{background:var(--s4);color:var(--t4)}
+.seg.b button.on.zero{background:var(--red);color:var(--bg)}
+.seg.afb button.on{background:var(--ink);color:var(--bg)}
+.nbtn{min-height:44px;min-width:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer;font-size:18px}.nbtn.on{background:var(--soft);color:var(--blue);border-color:var(--blue)}
+.note{grid-column:1/-1;min-height:64px;padding:10px 12px;resize:vertical}
+@media(max-width:600px){.srow{grid-template-columns:minmax(0,1fr)}.seg button{padding:0 6px;font-size:13px}}
+</style>
+<main id="main"></main>
+
+<style>
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:start;vertical-align:middle}
+th{font-size:13px;color:var(--mut);font-weight:700;white-space:nowrap}
+td.num,th.num{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dist{display:inline-flex;gap:2px}.c{display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;font-size:12px;font-style:normal;font-weight:700;border-radius:5px}
+.c.z{background:transparent!important;border:1px dashed var(--line)}
+.c.v0{background:var(--s0)}.c.v1{background:var(--s1)}.c.v2{background:var(--s2);color:#fff}.c.v3{background:var(--s3);color:var(--t3)}.c.v4{background:var(--s4);color:var(--t4)}
+.c.k{background:var(--red);color:var(--bg)}
+.seq{display:inline-flex;gap:2px;flex-wrap:wrap;max-width:240px}.d{display:inline-block;width:9px;height:14px;border-radius:2px;background:var(--s2)}
+.d.n{background:var(--line);height:6px;align-self:center}.d.k{background:var(--red)}.d.q0{background:var(--s0)}.d.q1{background:var(--s1)}.d.q2{background:var(--s2)}.d.q3{background:var(--s3)}.d.q4{background:var(--s4)}.d.qx{background:var(--mut)}
+.linkbtn{border:0;background:none;padding:0;font-weight:700;color:var(--blue);cursor:pointer;min-height:44px;font-size:16px;text-align:start}
+.grade{width:72px;min-height:38px;text-align:center}
+.warn{color:var(--red);font-size:13px;font-weight:700;white-space:nowrap}
+.card{border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:18px}
+.card h3{margin:0;font-size:18px}
+.sched{border-collapse:collapse;width:auto}.sched td,.sched th{padding:2px;border:0;text-align:center}
+.slot{min-width:44px;min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer;font-weight:700;color:var(--mut)}.slot.on{background:var(--blue);color:var(--bg);border-color:var(--blue)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.chip{display:inline-flex;align-items:center;gap:2px;padding-inline-start:10px;border:1px solid var(--line);border-radius:99px;font-weight:700}
+.chip button{min-height:36px;min-width:36px;border:0;background:none;cursor:pointer;color:var(--mut);font-size:16px}
+.prow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
+.hrow{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line);font-size:15px}
+.hrow button{min-height:40px;min-width:40px;border:0;background:none;color:var(--mut);cursor:pointer}
+details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+footer{font-size:13px;color:var(--mut);padding:24px max(4vw,14px) 40px;max-width:1240px;margin:0 auto}
+#modal{position:fixed;inset:0;background:rgb(0 0 0/.45);display:grid;place-items:center;z-index:20;padding:16px}#modal[hidden]{display:none}
+.dlg{background:var(--bg);border-radius:16px;padding:20px;max-width:520px;width:100%;max-height:90vh;overflow:auto}.dact{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:16px}
+.dlg textarea{width:100%;min-height:160px;padding:10px;font-size:13px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30;max-width:90vw}#toast.show{opacity:1}
+#print{display:none}
+@media print{body.printing>*:not(#print){display:none!important}body.printing{background:#fff;color:#000}body.printing #print{display:block;font:10pt/1.35 system-ui,-apple-system,sans-serif;color:#000}#print h1{font-size:15pt;margin:0 0 4px}#print h2{font-size:12pt;margin:14px 0 4px}#print p{margin:2px 0}#print table{font-size:9pt;width:100%;border-collapse:collapse;margin-top:8px}#print th{color:#000;background:#e6ecfa;font-size:8.5pt}#print th,#print td{border-bottom:1px solid #ccc;padding:3px 5px;text-align:left}#print tr{break-inside:avoid}@page{size:A4 landscape;margin:12mm}}
+</style>
+<footer>Die Daten werden nur im Speicher dieses Browsers auf diesem Gerät abgelegt, das Tool sendet sie nirgendwohin. Wer dasselbe iPad und dasselbe Symbol benutzt, kann sie sehen. Gelöschte Browserdaten bedeuten verlorene Einträge: regelmäßig unter „Einstellungen“ sichern. Öffne das Tool immer auf demselben Weg (am besten über das Symbol auf dem Home-Bildschirm), denn Safari-Tab und Symbol haben getrennte Speicher.</footer>
+<div id="print"></div>
+<div id="modal" hidden></div>
+<div id="toast" role="status"></div>
+<input type="file" id="importFile" accept=".json,application/json" hidden>
+
+<script>
+{
+const KEY='mitarbeit.v1',UKEY='mitarbeit.ui';
+const BL=['keine','vereinzelt','gelegentlich','regelmäßig','sehr häufig'];
+const BS=['keine','vereinz.','gelegentl.','regelm.','sehr häufig'];
+const QL=['sehr schwach','schwach','solide','gut','sehr gut'];
+const QS=['s. schwach','schwach','solide','gut','sehr gut'];
+const WD=['So','Mo','Di','Mi','Do','Fr','Sa'];
+const PRESET=[
+ {f:'2026-07-30',t:'2026-09-12',l:'Sommerferien 2026'},
+ {f:'2026-10-26',t:'2026-10-31',l:'Herbstferien 2026'},
+ {f:'2026-12-23',t:'2027-01-09',l:'Weihnachtsferien 2026/27'},
+ {f:'2027-03-25',t:'2027-04-03',l:'Osterferien 2027'},
+ {f:'2027-05-18',t:'2027-05-29',l:'Pfingstferien 2027'},
+ {f:'2027-07-29',t:'2027-09-11',l:'Sommerferien 2027'}];
+const $=s=>document.querySelector(s);
+const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
+const pad=n=>String(n).padStart(2,'0');
+const ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const today=()=>ds(new Date());
+const dayBefore=s=>{const d=pd(s);d.setDate(d.getDate()-1);return ds(d)};
+const fmtD=s=>{const d=pd(s);return pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.'+d.getFullYear()};
+const fmt=s=>WD[pd(s).getDay()]+' '+fmtD(s);
+const fmtS=s=>{const d=pd(s);return WD[d.getDay()]+' '+pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.'};
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const okDate=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'');
+
+let S,storeOK=true;
+let U={view:'erfassen',cid:null,lesson:null,period:null,detail:null,openNote:{}};
+const blank=()=>({v:1,courses:[],lessons:[],holidays:PRESET.map(h=>({...h,id:uid()})),lastBackup:null});
+function norm(){S.courses=Array.isArray(S.courses)?S.courses:[];S.lessons=Array.isArray(S.lessons)?S.lessons:[];S.holidays=Array.isArray(S.holidays)?S.holidays:[];
+ for(const c of S.courses){c.students??=[];c.schedule??=[];c.periods??=[];for(const p of c.periods)p.grades??={}}}
+function load(){try{const r=localStorage.getItem(KEY);S=r?JSON.parse(r):blank()}catch(e){storeOK=false;S=blank()}norm();
+ try{const u=JSON.parse(localStorage.getItem(UKEY)||'{}');if(u.view)U.view=u.view;if(u.cid)U.cid=u.cid}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));storeOK=true}catch(e){storeOK=false}banner()}
+function saveUI(){try{localStorage.setItem(UKEY,JSON.stringify({view:U.view,cid:U.cid}))}catch(e){}}
+
+/* Feiertage Baden-Württemberg */
+const ftC={};
+function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return new Date(y,mo-1,da)}
+function feiertage(y){if(ftC[y])return ftC[y];const e=easter(y),add=n=>{const d=new Date(e);d.setDate(d.getDate()+n);return ds(d)};
+ return ftC[y]=new Set([y+'-01-01',y+'-01-06',y+'-05-01',y+'-10-03',y+'-11-01',y+'-12-25',y+'-12-26',add(-2),add(1),add(39),add(50),add(60)])}
+function freeDay(s){const d=pd(s),w=d.getDay();if(w===0||w===6)return'Wochenende';if(feiertage(d.getFullYear()).has(s))return'Feiertag';const h=S.holidays.find(h=>s>=h.f&&s<=h.t);return h?h.l:null}
+
+/* Daten-Helfer */
+const course=id=>S.courses.find(c=>c.id===id);
+const curPeriod=c=>c.periods[c.periods.length-1];
+const pEnd=p=>p.end||today();
+const byDate=(a,b)=>a.date<b.date?-1:a.date>b.date?1:a.per-b.per;
+function lessonsOf(c,p){return S.lessons.filter(l=>l.cid===c.id&&l.status==='done'&&Object.keys(l.e).length&&(!p||(l.date>=p.start&&l.date<=pEnd(p)))).sort(byDate)}
+const findLesson=(cid,date,per)=>S.lessons.find(l=>l.cid===cid&&l.date===date&&l.per===per);
+const isLate=l=>!!l.firstAt&&ds(new Date(l.firstAt))>l.date;
+function openSlots(c){if(c.archived)return[];const p=curPeriod(c);if(!p)return[];const out=[],t=today();const d=pd(p.start),end=pd(p.end&&p.end<t?p.end:t);let g=0;
+ while(d<=end&&g++<800){const s=ds(d),w=d.getDay();if(!freeDay(s))for(const sl of c.schedule.filter(x=>x.wd===w).sort((a,b)=>a.per-b.per))if(!findLesson(c.id,s,sl.per))out.push({date:s,per:sl.per});d.setDate(d.getDate()+1)}
+ return out.reverse()}
+function stats(c,p,sid){const ls=lessonsOf(c,p);const r={total:ls.length,erf:0,mit:0,b:[0,0,0,0,0],q:[0,0,0,0,0],afb:[0,0,0],late:0,notes:[],seq:[]};
+ for(const l of ls){const x=l.e[sid];if(x&&x.n)r.notes.push({date:l.date,per:l.per,n:x.n});
+  if(!x||x.b==null){r.seq.push(null);continue}
+  r.erf++;r.b[x.b]++;if(x.b>0)r.mit++;if(x.q!=null)r.q[x.q]++;if(x.afb)r.afb[x.afb-1]++;if(isLate(l))r.late++;r.seq.push(x)}
+ r.thin=r.total>0&&(r.erf<3||r.erf<r.total*0.5);return r}
+const studentsIn=(c,p)=>c.students.filter(s=>s.active||(p?lessonsOf(c,p):S.lessons.filter(l=>l.cid===c.id)).some(l=>l.e[s.id]));
+const pct=(a,b)=>b?Math.round(a/b*100)+' %':'–';
+
+/* Kopf, Reiter, Banner */
+const TABS=[['erfassen','Erfassen'],['uebersicht','Übersicht'],['jahr','Jahr'],['einst','Einstellungen']];
+function renderTop(){$('#tabs').innerHTML=TABS.map(([k,t])=>`<button data-tab="${k}" aria-current="${U.view===k}">${t}</button>`).join('');
+ const cs=$('#csel');cs.hidden=!S.courses.length;cs.innerHTML=S.courses.map(c=>`<option value="${c.id}" ${c.id===U.cid?'selected':''}>${esc(c.name)}${c.archived?' (abgeschlossen)':''}</option>`).join('')}
+function banner(){const b=$('#banner');if(!storeOK){b.innerHTML='<span><b>Achtung:</b> Dieser Browser lässt das Speichern gerade nicht zu. Einträge gehen beim Schließen verloren.</span>';return}
+ if(!S.courses.length||!S.lessons.length){b.innerHTML='';return}
+ const days=S.lastBackup?Math.floor((Date.now()-S.lastBackup)/864e5):null;
+ if(days===null||days>=30)b.innerHTML=`<span>Letzte Sicherung: ${days===null?'noch nie':'vor '+days+' Tagen'}.</span><button class="btn" data-act="exportJSON">Jetzt sichern</button>`;else b.innerHTML=''}
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),2200)}
+function ask(title,text,ok='OK',danger=false){return new Promise(res=>{const m=$('#modal');m.innerHTML=`<div class="dlg" role="dialog" aria-modal="true"><h2>${esc(title)}</h2><p>${esc(text)}</p><div class="dact"><button class="btn" data-r="0">Abbrechen</button><button class="btn ${danger?'danger':'primary'}" data-r="1">${esc(ok)}</button></div></div>`;m.hidden=false;m.querySelector('[data-r="1"]').focus();
+ m.onclick=e=>{const b=e.target.closest('[data-r]');if(!b&&e.target!==m)return;m.hidden=true;m.onclick=null;res(!!b&&b.dataset.r==='1')}})}
+
+function render(){if(!course(U.cid)){const c=S.courses.find(c=>!c.archived)||S.courses[0];U.cid=c?c.id:null;U.lesson=null}
+ renderTop();banner();saveUI();const m=$('#main');
+ if(!S.courses.length&&U.view!=='einst'){m.innerHTML=`<section class="band"><h1>Willkommen</h1><p>Lege zuerst einen Kurs an: Kürzel der Schülerinnen und Schüler, Stundenplan und Beginn des Bewertungszeitraums.</p><button class="btn primary" data-tab="einst">Ersten Kurs anlegen</button></section>`;return}
+ m.innerHTML=U.view==='erfassen'?vErfassen():U.view==='uebersicht'?vUebersicht():U.view==='jahr'?vJahr():vEinst()}
+
+/* ---------- Erfassen ---------- */
+function vErfassen(){if(U.lesson)return vLesson();const c=course(U.cid);
+ if(c.archived)return`<section class="band"><h1>${esc(c.name)}</h1><p>Dieser Kurs ist abgeschlossen. Seine Daten findest du unter „Übersicht“ und „Jahr“. Reaktivieren kannst du ihn in den Einstellungen.</p></section>`;
+ const p=curPeriod(c),t=today(),slots=openSlots(c);
+ const rec=S.lessons.filter(l=>l.cid===c.id).sort((a,b)=>-byDate(a,b)).slice(0,12);
+ const act=c.students.filter(s=>s.active).length;
+ const slotHTML=!c.schedule.length?`<p class="muted">Noch kein Stundenplan hinterlegt. <button class="linkbtn" data-tab="einst">Stundenplan eintragen</button></p>`
+  :!slots.length?`<p class="muted">Keine offenen Stunden. Alles erfasst.</p>`
+  :`<div class="list">${slots.slice(0,30).map(s=>`<button class="slot-btn ${s.date===t?'today':''}" data-act="open" data-d="${s.date}" data-p="${s.per}"><span>${s.date===t?'Heute':fmtS(s.date)} · ${s.per}. Std.</span>${s.date<t?'<span class="tag red">Nachtrag</span>':'<span class="tag">heute</span>'}</button>`).join('')}${slots.length>30?`<p class="muted">… und ${slots.length-30} weitere ältere Stunden. Stunden, die nicht stattfanden, kannst du beim Öffnen als „fiel aus“ markieren.</p>`:''}</div>`;
+ return`<section class="band"><h1>${esc(c.name)}</h1><p class="muted">${esc(p.name)} seit ${fmtD(p.start)} · ${act} Personen</p>
+ <div class="grid2" style="margin-top:18px"><div><h2>Offene Stunden ${slots.length?`<span class="tag">${slots.length}</span>`:''}</h2>${slotHTML}
+ <details><summary>Andere Stunde erfassen (Vertretung, Zusatzstunde)</summary><div class="addline"><input type="date" id="oDate" value="${t}" max="${t}" aria-label="Datum"><select id="oPer" aria-label="Stunde">${[1,2,3,4,5,6,7,8,9,10,11,12].map(n=>`<option value="${n}">${n}. Std.</option>`).join('')}</select><button class="btn" data-act="openOther">Öffnen</button></div></details></div>
+ <div><h2>Zuletzt bearbeitet</h2>${rec.length?`<div class="list">${rec.map(l=>{const n=Object.values(l.e).filter(x=>x.b!=null).length;return`<button class="slot-btn" data-act="open" data-d="${l.date}" data-p="${l.per}"><span>${fmtS(l.date)} · ${l.per}. Std. <small>${l.status==='cancel'?'fiel aus':n+' erfasst'}</small></span>${l.status==='cancel'?'<span class="tag">fiel aus</span>':isLate(l)?'<span class="tag red">nachgetragen</span>':''}</button>`}).join('')}</div>`:'<p class="muted">Noch nichts erfasst.</p>'}</div></div></section>`}
+
+function vLesson(){const{cid,date,per}=U.lesson;const c=course(cid);const l=findLesson(cid,date,per);const e=l?l.e:{};
+ const studs=c.students.filter(s=>s.active||e[s.id]);const cancel=l&&l.status==='cancel';
+ return`<section class="band"><div class="lhead"><div><button class="btn ghost" data-act="back" style="padding-inline-start:0">← Zurück</button>
+ <h1>${esc(c.name)} · ${fmt(date)} · ${per}. Std.</h1><p class="muted"><span id="cnt">${cntText(studs,e)}</span>${date<today()?' · <span class="tag red">Nachtrag</span>':''}${cancel?' · <span class="tag">als „fiel aus“ markiert</span>':''}</p></div>
+ <div class="lact">${cancel?'<button class="btn" data-act="reopenLesson">Doch stattgefunden</button>':'<button class="btn" data-act="cancelLesson">Stunde fiel aus</button>'}<button class="btn primary" data-act="back">Fertig</button></div></div>
+ <p class="legend">Je Person: Beteiligung, dann Qualität (Gesamteindruck), optional höchster Anforderungsbereich, optional Notiz. Erneutes Tippen hebt die Auswahl auf. Nicht angetippt heißt „nicht erfasst“.</p>
+ ${studs.length?`<div id="rows">${studs.map(s=>row(s,e[s.id]||{})).join('')}</div>`:'<p>Für diesen Kurs sind noch keine Personen eingetragen. <button class="linkbtn" data-tab="einst">Kürzel eintragen</button></p>'}</section>`}
+const cntText=(studs,e)=>`${studs.filter(s=>e[s.id]&&e[s.id].b!=null).length} von ${studs.length} erfasst`;
+function row(s,x){const qd=!(x.b>0);const showN=U.openNote[s.id]||x.n;
+ return`<div class="srow ${x.b!=null?'has':''}" id="r-${s.id}"><div class="code">${esc(s.code)}</div><div class="sm">
+ <div class="seg b" role="group" aria-label="Beteiligung ${esc(s.code)}">${BS.map((t,i)=>`<button class="lv${i} ${i===0?'zero':''} ${x.b===i?'on':''}" data-act="b" data-s="${s.id}" data-v="${i}" aria-pressed="${x.b===i}" title="${BL[i]}">${t}</button>`).join('')}</div><div class="qg">
+ <div class="seg q" role="group" aria-label="Qualität ${esc(s.code)}">${QS.map((t,i)=>`<button class="lv${i} ${x.q===i?'on':''}" data-act="q" data-s="${s.id}" data-v="${i}" aria-pressed="${x.q===i}" title="${QL[i]}" ${qd?'disabled':''}>${t}</button>`).join('')}</div>
+ <div class="seg afb" role="group" aria-label="Anforderungsbereich">${['I','II','III'].map((t,i)=>`<button class="${x.afb===i+1?'on':''}" data-act="afb" data-s="${s.id}" data-v="${i+1}" aria-pressed="${x.afb===i+1}" title="Anforderungsbereich ${t}" ${qd?'disabled':''}>${t}</button>`).join('')}</div>
+ <button class="nbtn ${x.n?'on':''}" data-act="note" data-s="${s.id}" aria-label="Notiz zu ${esc(s.code)}" aria-expanded="${!!showN}">✎</button></div></div>
+ ${showN?`<textarea class="note" data-in="note" data-s="${s.id}" placeholder="Notiz zu dieser Stunde" aria-label="Notiz">${esc(x.n||'')}</textarea>`:''}</div>`}
+function curLesson(create){const{cid,date,per}=U.lesson;let l=findLesson(cid,date,per);if(!l&&create){l={id:uid(),cid,date,per,status:'done',firstAt:null,updatedAt:null,e:{}};S.lessons.push(l)}return l}
+function touch(l){const now=Date.now();if(!Object.keys(l.e).length){S.lessons=S.lessons.filter(z=>z!==l);return}if(!l.firstAt)l.firstAt=now;l.updatedAt=now;l.status='done'}
+function updRow(sid){const c=course(U.lesson.cid),l=curLesson(false),e=l?l.e:{};const s=c.students.find(z=>z.id===sid);const r=$('#r-'+sid);if(r&&s)r.outerHTML=row(s,e[sid]||{});
+ const cn=$('#cnt');if(cn){const studs=c.students.filter(z=>z.active||e[z.id]);cn.textContent=cntText(studs,e)}}
+function tap(act,sid,v){const l=curLesson(true);const x=l.e[sid]||(l.e[sid]={});
+ if(act==='b'){if(x.b===v){delete x.b;delete x.q;delete x.afb}else{x.b=v;if(v===0){delete x.q;delete x.afb}}}
+ else if(act==='q'){if(!(x.b>0))return;if(x.q===v)delete x.q;else x.q=v}
+ else if(act==='afb'){if(!(x.b>0))return;if(x.afb===v)delete x.afb;else x.afb=v}
+ if(x.b==null&&!x.n)delete l.e[sid];touch(l);save();updRow(sid)}
+
+/* ---------- Übersicht ---------- */
+const dist=(arr,lab,zeroRed)=>`<span class="dist">${arr.map((n,i)=>`<i class="c ${zeroRed&&i===0?'k':'v'+i} ${n?'':'z'}" title="${lab[i]}: ${n}">${n||''}</i>`).join('')}</span>`;
+const seq=a=>`<span class="seq" aria-hidden="true">${a.slice(-40).map(x=>x==null?'<i class="d n"></i>':x.b===0?'<i class="d k"></i>':`<i class="d ${x.q!=null?'q'+x.q:'qx'}"></i>`).join('')}</span>`;
+function pickPeriod(c){let p=c.periods.find(z=>z.id===U.period);if(!p){p=curPeriod(c);U.period=p&&p.id}return p}
+function vUebersicht(){const c=course(U.cid),p=pickPeriod(c);if(!p)return'<section class="band"><p>Kein Zeitraum vorhanden.</p></section>';
+ if(U.detail)return vDetail(c,p,U.detail);
+ const ls=lessonsOf(c,p),studs=studentsIn(c,p);const late=ls.filter(isLate).length;
+ return`<section class="band"><div class="lhead"><div><h1>Übersicht ${esc(c.name)}</h1><p class="muted">${fmtD(p.start)} bis ${p.end?fmtD(p.end):'heute (laufend)'} · ${ls.length} erfasste Stunden${late?`, davon ${late} nachgetragen`:''}</p></div>
+ <div class="lact"><select data-in="period" aria-label="Zeitraum">${c.periods.map(z=>`<option value="${z.id}" ${z.id===p.id?'selected':''}>${esc(z.name)}</option>`).join('')}</select><button class="btn" data-act="pdfPeriod">PDF / Drucken</button></div></div>
+ ${studs.length?`<div class="scroll"><table><thead><tr><th>Kürzel</th><th class="num">Erfasst</th><th class="num">Mit Beitrag</th><th>Beteiligung<br><span style="font-weight:400">keine → sehr häufig</span></th><th>Qualität<br><span style="font-weight:400">sehr schwach → sehr gut</span></th><th>AFB<br><span style="font-weight:400">I · II · III</span></th><th class="num">Nachtr.</th><th>Verlauf</th><th>Note</th></tr></thead><tbody>
+ ${studs.map(s=>{const r=stats(c,p,s.id);return`<tr><td><button class="linkbtn" data-act="detail" data-s="${s.id}">${esc(s.code)}</button>${r.thin?'<br><span class="warn">wenig Daten</span>':''}</td>
+ <td class="num">${r.erf} / ${r.total}</td><td class="num">${pct(r.mit,r.erf)}</td><td>${dist(r.b,BL,true)}</td><td>${dist(r.q,QL)}</td><td>${dist(r.afb,['AFB I','AFB II','AFB III'])}</td><td class="num">${r.late}</td><td>${seq(r.seq)}</td>
+ <td><input class="grade" data-in="grade" data-p="${p.id}" data-s="${s.id}" value="${esc(p.grades[s.id]||'')}" placeholder="–" maxlength="8" aria-label="Note ${esc(s.code)}"></td></tr>`}).join('')}</tbody></table></div>
+ <p class="legend" style="margin-top:12px">Zahlen in den Kästchen = Anzahl Stunden. „Mit Beitrag“ bezieht sich auf die erfassten Stunden. „Wenig Daten“: weniger als 3 oder weniger als die Hälfte der Stunden erfasst. Verlauf: rot = keine Beteiligung, Blautöne = Qualität, flacher Strich = nicht erfasst. Tippe auf ein Kürzel für Einzelheiten und Notizen. PDF: Im Druckfenster oben auf das Teilen-Symbol tippen und „In Dateien sichern“ wählen.</p>`:'<p>Noch keine Personen im Kurs.</p>'}</section>`}
+function vDetail(c,p,sid){const s=c.students.find(z=>z.id===sid);const ls=lessonsOf(c,p);const r=stats(c,p,sid);
+ return`<section class="band"><button class="btn ghost" data-act="undetail" style="padding-inline-start:0">← Zur Kursübersicht</button><h1>${esc(s?s.code:'?')} · ${esc(p.name)}</h1>
+ <p class="muted">${r.erf} von ${r.total} Stunden erfasst · mit Beitrag ${pct(r.mit,r.erf)} · ${r.late} nachgetragen</p>
+ <div class="scroll" style="margin-top:12px"><table><thead><tr><th>Stunde</th><th>Beteiligung</th><th>Qualität</th><th>AFB</th><th>Erfasst</th><th>Notiz</th></tr></thead><tbody>
+ ${ls.slice().reverse().map(l=>{const x=l.e[sid];return`<tr><td style="white-space:nowrap">${fmtS(l.date)} · ${l.per}.</td><td>${x&&x.b!=null?BL[x.b]:'<span class="muted">nicht erfasst</span>'}</td><td>${x&&x.q!=null?QL[x.q]:''}</td><td>${x&&x.afb?['I','II','III'][x.afb-1]:''}</td><td>${x&&x.b!=null?(isLate(l)?'<span class="tag red">nachgetragen</span>':'am selben Tag'):''}</td><td>${x&&x.n?esc(x.n):''}</td></tr>`}).join('')}</tbody></table></div></section>`}
+
+/* ---------- Jahr ---------- */
+function vJahr(){const c=course(U.cid);const studs=studentsIn(c,null);
+ return`<section class="band"><div class="lhead"><div><h1>Jahresübersicht ${esc(c.name)}</h1><p class="muted">Alle Zeiträume nebeneinander. Die Note trägst du selbst ein, berechnet wird nichts.</p></div><div class="lact"><button class="btn" data-act="pdfYear">PDF / Drucken</button></div></div>
+ ${studs.length?`<div class="scroll"><table><thead><tr><th>Kürzel</th>${c.periods.map(p=>`<th>${esc(p.name)}<br><span style="font-weight:400">${fmtS(p.start).slice(3)} – ${p.end?fmtS(p.end).slice(3):'laufend'}</span></th>`).join('')}</tr></thead><tbody>
+ ${studs.map(s=>`<tr><td><b>${esc(s.code)}</b></td>${c.periods.map(p=>{const r=stats(c,p,s.id);return`<td><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="font-size:14px;white-space:nowrap">${r.erf}/${r.total} Std. · ${pct(r.mit,r.erf)} mit Beitrag${r.thin?' · <span class="warn">wenig Daten</span>':''}</span><input class="grade" data-in="grade" data-p="${p.id}" data-s="${s.id}" value="${esc(p.grades[s.id]||'')}" placeholder="Note" maxlength="8" aria-label="Note ${esc(s.code)} ${esc(p.name)}"></div></td>`}).join('')}</tr>`).join('')}</tbody></table></div>`:'<p>Noch keine Personen im Kurs.</p>'}</section>`}
+
+/* ---------- Einstellungen ---------- */
+function vEinst(){const hol=S.holidays.slice().sort((a,b)=>a.f<b.f?-1:1);
+ return`<section class="band"><h1>Einstellungen</h1>
+ <h2 style="margin-top:20px">Kurse</h2>${S.courses.map(courseCard).join('')}
+ <div class="card"><h3>Neuen Kurs anlegen</h3><div class="addline"><input id="newCourse" placeholder="z. B. GK Kurs 12a" aria-label="Kursname"><button class="btn primary" data-act="addCourse">Anlegen</button></div></div>
+ <div class="grid2"><div class="card"><h3>Ferien und freie Tage</h3><p class="muted" style="margin:6px 0 10px">Gesetzliche Feiertage in Baden-Württemberg rechnet das Tool selbst heraus. Die Ferien 2026/27 sind vorbelegt (ohne Gewähr, bitte mit dem Schulkalender abgleichen). Bewegliche Ferientage, Fasching und spätere Schuljahre bitte selbst eintragen.</p>
+ ${hol.map(h=>`<div class="hrow"><span>${esc(h.l)} <span class="muted">${fmtD(h.f)}${h.t!==h.f?' – '+fmtD(h.t):''}</span></span><button data-act="delHol" data-h="${h.id}" aria-label="${esc(h.l)} entfernen">✕</button></div>`).join('')}
+ <div class="addline"><input type="date" id="hF" aria-label="von"><input type="date" id="hT" aria-label="bis (leer = ein Tag)"><input id="hL" placeholder="Bezeichnung" aria-label="Bezeichnung"><button class="btn" data-act="addHol">Hinzufügen</button></div></div>
+ <div class="card"><h3>Sicherung</h3><p class="muted" style="margin:6px 0 10px">Letzte Sicherung: ${S.lastBackup?fmtD(ds(new Date(S.lastBackup))):'noch nie'}. Die Sicherungsdatei enthält alle Daten. Im Teilen-Menü „In Dateien sichern“ wählen, z. B. in deinem Nextcloud-Ordner. Bei Bedarf hier wieder einlesen. Lade sie nie zu GitHub hoch.</p>
+ <div class="addline"><button class="btn primary" data-act="exportJSON">Sicherung speichern</button><button class="btn" data-act="importJSON">Sicherung einlesen</button></div>
+ <p class="muted" style="margin-top:12px">Datenschutz: Verwende Kürzel oder Nummern statt Namen. Die Daten liegen nur in diesem Browser. Wer dasselbe iPad und denselben Safari nutzt, kann sie sehen.</p></div></div></section>`}
+function courseCard(c){const p=curPeriod(c);const has=new Set();for(const l of S.lessons)if(l.cid===c.id)for(const k in l.e)has.add(k);
+ return`<div class="card"><div class="addline" style="margin:0 0 10px"><input value="${esc(c.name)}" data-in="cname" data-c="${c.id}" aria-label="Kursname" style="font-weight:700;flex:1 1 220px">${c.archived?'<span class="tag">abgeschlossen</span>':''}</div>
+ <b>Kürzel</b><div class="chips">${c.students.filter(s=>s.active).map(s=>`<span class="chip">${esc(s.code)}<button data-act="delStud" data-c="${c.id}" data-s="${s.id}" aria-label="${esc(s.code)} entfernen">✕</button></span>`).join('')||'<span class="muted">Noch keine.</span>'}</div>
+ <div class="addline"><input id="addS-${c.id}" placeholder="Kürzel, mehrere mit Komma trennen" aria-label="Kürzel hinzufügen" style="flex:1 1 260px"><button class="btn" data-act="addStud" data-c="${c.id}">Hinzufügen</button></div>
+ <div class="grid2" style="margin-top:16px"><div><b>Stundenplan</b><p class="muted">Tippe die Stunden an, in denen du den Kurs hast.</p><div class="scroll"><table class="sched"><thead><tr><th></th>${[1,2,3,4,5].map(w=>`<th>${WD[w]}</th>`).join('')}</tr></thead><tbody>
+ ${[1,2,3,4,5,6,7,8,9,10,11].map(n=>`<tr><th class="muted">${n}.</th>${[1,2,3,4,5].map(w=>{const on=c.schedule.some(x=>x.wd===w&&x.per===n);return`<td><button class="slot ${on?'on':''}" data-act="slot" data-c="${c.id}" data-w="${w}" data-n="${n}" aria-pressed="${on}" aria-label="${WD[w]} ${n}. Stunde">${n}</button></td>`}).join('')}</tr>`).join('')}</tbody></table></div></div>
+ <div><b>Bewertungszeiträume</b>${c.periods.map(z=>`<div class="prow"><input value="${esc(z.name)}" data-in="pname" data-c="${c.id}" data-p="${z.id}" aria-label="Name des Zeitraums" style="flex:1 1 150px"><label class="muted">ab <input type="date" value="${z.start}" data-in="pstart" data-c="${c.id}" data-p="${z.id}"></label><span class="muted">${z.end?'bis '+fmtD(z.end):'laufend'}</span></div>`).join('')}
+ ${c.archived?'':`<div class="addline"><input id="pn-${c.id}" placeholder="Zeitraum ${c.periods.length+1}" aria-label="Name neuer Zeitraum" style="flex:1 1 150px"><input type="date" id="ps-${c.id}" value="${today()}" aria-label="Beginn"><button class="btn" data-act="newPeriod" data-c="${c.id}">Neuen Zeitraum beginnen</button></div><p class="muted">Der laufende Zeitraum endet am Tag vor dem neuen Beginn.</p>`}</div></div>
+ <div class="addline" style="margin-top:16px;border-top:1px solid var(--line);padding-top:12px">${c.archived?`<button class="btn" data-act="unarchive" data-c="${c.id}">Kurs reaktivieren</button>`:`<button class="btn" data-act="archive" data-c="${c.id}">Kurs abschließen</button>`}<button class="btn" data-act="delCourse" data-c="${c.id}" style="color:var(--red)">Kurs endgültig löschen</button></div></div>`}
+
+/* ---------- Sicherung & PDF (Druck) ---------- */
+async function saveFile(name,text,type){const blob=new Blob([text],{type});
+ try{const f=new File([blob],name,{type});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return true}}
+ catch(e){if(e&&e.name==='AbortError'){toast('Abgebrochen');return false}}
+ try{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);return true}catch(e){toast('Speichern nicht möglich');return false}}
+async function exportJSON(){const ok=await saveFile('Mitarbeit-Sicherung-'+today()+'.json',JSON.stringify(S),'application/json');if(ok){S.lastBackup=Date.now();save();toast('Sicherung erstellt');render()}}
+function printReport(html){const p=$('#print');p.innerHTML=html;document.body.classList.add('printing');
+ const done=()=>{document.body.classList.remove('printing');p.innerHTML='';removeEventListener('afterprint',done)};addEventListener('afterprint',done);
+ try{window.print()}catch(e){done();toast('Drucken nicht möglich')}}
+const legendTxt='Werte = Anzahl Stunden. Beteiligung: keine / vereinzelt / gelegentlich / regelmäßig / sehr häufig. Qualität: sehr schwach / schwach / solide / gut / sehr gut. AFB = höchster erreichter Anforderungsbereich (I / II / III).';
+function pdfPeriod(){const c=course(U.cid),p=pickPeriod(c);if(!p)return;const ls=lessonsOf(c,p),studs=studentsIn(c,p);
+ const rows=studs.map(s=>{const r=stats(c,p,s.id);return`<tr><td><b>${esc(s.code)}</b></td><td>${r.erf} / ${r.total}</td><td>${pct(r.mit,r.erf)}</td><td>${r.b.join(' / ')}</td><td>${r.q.join(' / ')}</td><td>${r.afb.join(' / ')}</td><td>${r.late}</td><td>${r.thin?'wenig Daten':''}</td><td>${esc(p.grades[s.id]||'')}</td></tr>`}).join('');
+ const notes=studs.map(s=>({s,n:stats(c,p,s.id).notes})).filter(z=>z.n.length).map(({s,n})=>`<p><b>${esc(s.code)}</b></p>${n.map(z=>`<p style="margin-left:12px">${fmtS(z.date)} ${z.per}. Std.: ${esc(z.n)}</p>`).join('')}`).join('');
+ printReport(`<h1>Mündliche Mitarbeit – ${esc(c.name)}</h1><p>${esc(p.name)}: ${fmtD(p.start)} bis ${p.end?fmtD(p.end):'laufend (Stand '+fmtD(today())+')'} · ${ls.length} erfasste Stunden (${ls.filter(isLate).length} nachgetragen) · erstellt am ${fmtD(today())}</p><p style="font-size:8.5pt">${legendTxt}</p>
+ <table><thead><tr><th>Kürzel</th><th>Erfasst</th><th>Mit Beitrag</th><th>Beteiligung k/v/g/r/sh</th><th>Qualität ss/s/so/g/sg</th><th>AFB I/II/III</th><th>Nachtr.</th><th>Hinweis</th><th>Note</th></tr></thead><tbody>${rows}</tbody></table>${notes?'<h2>Notizen</h2>'+notes:''}`)}
+function pdfYear(){const c=course(U.cid),studs=studentsIn(c,null);
+ printReport(`<h1>Jahresübersicht mündliche Mitarbeit – ${esc(c.name)}</h1><p>Je Zeitraum: erfasste / stattgefundene Stunden · Anteil mit Beitrag · eingetragene Note. Erstellt am ${fmtD(today())}</p>
+ <table><thead><tr><th>Kürzel</th>${c.periods.map(p=>`<th>${esc(p.name)}<br>${fmtD(p.start)} – ${p.end?fmtD(p.end):'laufend'}</th>`).join('')}</tr></thead><tbody>
+ ${studs.map(s=>`<tr><td><b>${esc(s.code)}</b></td>${c.periods.map(p=>{const r=stats(c,p,s.id);return`<td>${r.erf}/${r.total} · ${pct(r.mit,r.erf)}${p.grades[s.id]?' · Note '+esc(p.grades[s.id]):''}</td>`}).join('')}</tr>`).join('')}</tbody></table>`)}
+
+/* ---------- Ereignisse ---------- */
+document.addEventListener('click',async e=>{const tb=e.target.closest('[data-tab]');if(tb){U.view=tb.dataset.tab;U.lesson=null;U.detail=null;render();scrollTo(0,0);return}
+ const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const a=b.dataset.act,d=b.dataset;
+ switch(a){
+ case'open':U.lesson={cid:U.cid,date:d.d,per:+d.p};U.openNote={};render();scrollTo(0,0);break;
+ case'openOther':{const dt=$('#oDate').value,per=+$('#oPer').value;if(!okDate(dt))return toast('Bitte Datum wählen');if(dt>today())return toast('Datum liegt in der Zukunft');{const pp=curPeriod(course(U.cid));if(pp&&dt<pp.start)return toast('Datum liegt vor Beginn des Zeitraums ('+fmtD(pp.start)+'). Beginn in den Einstellungen anpassen.')}U.lesson={cid:U.cid,date:dt,per};U.openNote={};render();scrollTo(0,0);break}
+ case'back':U.lesson=null;render();scrollTo(0,0);break;
+ case'b':case'q':case'afb':tap(a,d.s,+d.v);break;
+ case'note':U.openNote[d.s]=!U.openNote[d.s];updRow(d.s);if(U.openNote[d.s]){const t=document.querySelector(`#r-${d.s} textarea`);t&&t.focus()}break;
+ case'cancelLesson':{const l=curLesson(false);if(l&&Object.keys(l.e).length&&!await ask('Stunde fiel aus?','Für diese Stunde gibt es schon Einträge. Sie bleiben gespeichert, zählen aber nicht mehr in der Übersicht.','Als ausgefallen markieren'))return;
+  const L=curLesson(true);L.status='cancel';L.updatedAt=Date.now();save();U.lesson=null;render();toast('Als ausgefallen markiert');break}
+ case'reopenLesson':{const l=curLesson(false);if(l){if(Object.keys(l.e).length)l.status='done';else S.lessons=S.lessons.filter(z=>z!==l);save()}render();break}
+ case'detail':U.detail=d.s;render();scrollTo(0,0);break;
+ case'undetail':U.detail=null;render();break;
+ case'pdfPeriod':pdfPeriod();break;case'pdfYear':pdfYear();break;
+ case'exportJSON':exportJSON();break;case'importJSON':$('#importFile').click();break;
+ case'addCourse':{const n=$('#newCourse').value.trim();if(!n)return toast('Bitte einen Kursnamen eingeben');const c={id:uid(),name:n,archived:false,students:[],schedule:[],periods:[{id:uid(),name:'Zeitraum 1',start:today(),end:null,grades:{}}]};S.courses.push(c);U.cid=c.id;save();render();toast('Kurs angelegt');break}
+ case'addStud':{const c=course(d.c),inp=$('#addS-'+d.c);const codes=inp.value.split(/[\n,;]+/).map(x=>x.trim()).filter(Boolean);let n=0;
+  for(const code of codes){const ex=c.students.find(s=>s.code.toLowerCase()===code.toLowerCase());if(ex){if(!ex.active){ex.active=true;n++}continue}c.students.push({id:uid(),code,active:true});n++}
+  save();render();toast(n?n+' hinzugefügt':'Schon vorhanden');const ni=$('#addS-'+d.c);ni&&ni.focus();break}
+ case'delStud':{const c=course(d.c),s=c.students.find(z=>z.id===d.s);const used=S.lessons.some(l=>l.cid===c.id&&l.e[s.id]);
+  if(!await ask(s.code+' entfernen?',used?'Die bisherigen Einträge bleiben in Übersicht und Export erhalten. Neue Stunden zeigen das Kürzel nicht mehr an.':'Für dieses Kürzel gibt es noch keine Einträge.','Entfernen'))return;
+  if(used)s.active=false;else c.students=c.students.filter(z=>z!==s);save();render();break}
+ case'slot':{const c=course(d.c),w=+d.w,n=+d.n;const i=c.schedule.findIndex(x=>x.wd===w&&x.per===n);if(i>=0)c.schedule.splice(i,1);else c.schedule.push({wd:w,per:n});save();
+  b.classList.toggle('on',i<0);b.setAttribute('aria-pressed',String(i<0));break}
+ case'newPeriod':{const c=course(d.c),cur=curPeriod(c),st=$('#ps-'+d.c).value;const name=$('#pn-'+d.c).value.trim()||'Zeitraum '+(c.periods.length+1);
+  if(!okDate(st))return toast('Bitte Beginn wählen');if(cur&&st<=cur.start)return toast('Beginn muss nach dem Beginn von „'+cur.name+'“ liegen');
+  if(!await ask('Neuen Zeitraum beginnen?','„'+(cur?cur.name:'')+'“ endet am '+fmtD(dayBefore(st))+'. „'+name+'“ beginnt am '+fmtD(st)+'.','Beginnen'))return;
+  if(cur)cur.end=dayBefore(st);c.periods.push({id:uid(),name,start:st,end:null,grades:{}});save();render();toast('Neuer Zeitraum gestartet');break}
+ case'archive':{const c=course(d.c);if(!await ask('Kurs abschließen?','Der Kurs erzeugt keine offenen Stunden mehr. Alle Daten bleiben in Übersicht, Jahresübersicht und Export erhalten.','Abschließen'))return;c.archived=true;const p=curPeriod(c);if(p&&!p.end)p.end=today();save();render();break}
+ case'unarchive':{const c=course(d.c);c.archived=false;const p=curPeriod(c);if(p)p.end=null;save();render();break}
+ case'delCourse':{const c=course(d.c);if(!await ask('„'+c.name+'“ endgültig löschen?','Kurs, Kürzel und alle Einträge werden aus diesem Browser gelöscht. Das lässt sich nicht rückgängig machen, außer mit einer älteren Sicherungsdatei.','Endgültig löschen',true))return;
+  S.lessons=S.lessons.filter(l=>l.cid!==c.id);S.courses=S.courses.filter(z=>z!==c);U.cid=null;save();render();toast('Kurs gelöscht');break}
+ case'addHol':{const f=$('#hF').value,t=$('#hT').value||f,l=$('#hL').value.trim()||'Freier Tag';if(!okDate(f))return toast('Bitte Startdatum wählen');if(t<f)return toast('Ende liegt vor dem Beginn');S.holidays.push({id:uid(),f,t,l});save();render();toast('Eingetragen');break}
+ case'delHol':S.holidays=S.holidays.filter(h=>h.id!==d.h);save();render();break}
+});
+let nt;
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.in==='note'){const l=curLesson(true),sid=t.dataset.s;const x=l.e[sid]||(l.e[sid]={});const v=t.value;if(v.trim())x.n=v;else delete x.n;if(x.b==null&&!x.n)delete l.e[sid];touch(l);
+ save();const nb=document.querySelector(`#r-${sid} .nbtn`);nb&&nb.classList.toggle('on',!!x.n)}});
+document.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
+ if(t.id==='csel'){U.cid=t.value;U.lesson=null;U.period=null;U.detail=null;render();return}
+ switch(d.in){
+ case'period':U.period=t.value;render();break;
+ case'grade':{const c=course(U.cid),p=c.periods.find(z=>z.id===d.p);if(!p)return;const v=t.value.trim();if(v)p.grades[d.s]=v;else delete p.grades[d.s];save();toast('Note gespeichert');break}
+ case'cname':{const c=course(d.c),v=t.value.trim();if(v){c.name=v;save();renderTop()}else t.value=c.name;break}
+ case'pname':{const c=course(d.c),p=c.periods.find(z=>z.id===d.p),v=t.value.trim();if(v){p.name=v;save()}else t.value=p.name;break}
+ case'pstart':{const c=course(d.c),i=c.periods.findIndex(z=>z.id===d.p),p=c.periods[i],v=t.value;
+  if(!okDate(v)||(i>0&&v<=c.periods[i-1].start)||(p.end&&v>p.end)){toast('Ungültiges Datum für diesen Zeitraum');t.value=p.start;return}
+  p.start=v;if(i>0)c.periods[i-1].end=dayBefore(v);save();render();toast('Beginn geändert');break}}
+ if(t.id==='importFile'&&t.files[0]){const f=t.files[0];t.value='';let o;try{o=JSON.parse(await f.text())}catch(err){return toast('Datei konnte nicht gelesen werden')}
+  if(!o||!Array.isArray(o.courses)||!Array.isArray(o.lessons))return toast('Das ist keine Sicherungsdatei dieses Tools');
+  if(!await ask('Sicherung einlesen?','Alle aktuellen Daten in diesem Browser werden durch die Sicherung ersetzt ('+o.courses.length+' Kurse, '+o.lessons.length+' Stunden).','Ersetzen',true))return;
+  S=o;norm();U.cid=null;U.lesson=null;save();render();toast('Sicherung eingelesen')}});
+
+let dueShown=false;
+const backupDue=()=>storeOK&&S.courses.length>0&&S.lessons.length>0&&(!S.lastBackup||Date.now()-S.lastBackup>=30*864e5);
+async function checkDue(){if(dueShown||!backupDue())return;dueShown=true;const days=S.lastBackup?Math.floor((Date.now()-S.lastBackup)/864e5):null;
+ if(await ask('Sicherung fällig',(days===null?'Du hast noch keine Sicherung gespeichert.':'Die letzte Sicherung ist '+days+' Tage alt.')+' Speichere jetzt eine Sicherungsdatei, zum Beispiel in der Dateien-App oder in Nextcloud.','Jetzt sichern'))exportJSON()}
+load();render();
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
+setTimeout(checkDue,600);
+}
+</script>
+</body>
+</html>
